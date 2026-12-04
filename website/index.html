@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Online Learning Platform</title>
+    <style>
+    .course-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+    }
+</style>
+</head>
+<body>
+
+    <h1>Online Learning Platform</h1>
+
+    <h2>Available Courses</h2>
+    <button onclick="getCourses()">View All Courses</button>
+    <div id="courses" class="course-grid"></div>
+
+    <hr>
+
+    <h2>Course Details</h2>
+    <input id="courseId" placeholder="Course ID">
+    <button onclick="getCourse()">View Course</button>
+    <div id="courseDetails"></div>
+
+    <hr>
+
+    <h2>My Enrollments</h2>
+    <input id="studentId" placeholder="Student ID">
+    <button onclick="getEnrollments()">View Enrollments</button>
+    <div id="enrollments" class="course-grid"></div>
+
+    <hr>
+
+    <h2>Enroll in a Course</h2>
+    <input id="enrollStudentId" placeholder="Student ID">
+    <input id="enrollCourseId" placeholder="Course ID">
+    <button onclick="enrollStudent()">Enroll</button>
+    <p id="enrollmentMessage"></p>
+
+    <script>
+
+        //get and display all courses
+        async function getCourses() {
+            const response = await fetch("/api/courses");
+            const courses = await response.json();
+
+            const output = document.getElementById("courses");
+            output.innerHTML = "";
+
+            courses.forEach(course => {
+                output.innerHTML += `
+                    <div>
+                        <h3>${course.course_name}</h3>
+                        <p>Instructor: ${course.instructor}</p>
+                        <p>${course.description}</p>
+                        <p>Course ID: ${course.course_id}</p>
+                    </div>
+                `;
+            });
+        }
+
+        //get details for one course
+        async function getCourse() {
+            const id = document.getElementById("courseId").value;
+
+            const response = await fetch("/api/courses/" + id);
+            const course = await response.json();
+
+            const output = document.getElementById("courseDetails");
+
+            if (!response.ok) {
+                output.textContent = course.error || "Course not found";
+                return;
+            }
+
+            output.innerHTML = `
+                <h3>${course.course_name}</h3>
+                <p>Instructor: ${course.instructor}</p>
+                <p>${course.description}</p>
+            `;
+        }
+
+        //get a student's enrollments
+        async function getEnrollments() {
+            const id = document.getElementById("studentId").value;
+
+            const response = await fetch("/api/students/" + id + "/enrollments");
+            const enrollments = await response.json();
+
+            const output = document.getElementById("enrollments");
+            output.innerHTML = "";
+
+            if (!response.ok) {
+                output.textContent = "Could not retrieve enrollments";
+                return;
+            }
+
+            if (enrollments.length === 0) {
+                output.textContent = "No courses enrolled.";
+                return;
+            }
+
+            enrollments.forEach(enrollment => {
+                output.innerHTML += `
+                    <div>
+                        <h3>${enrollment.course_name}</h3>
+                        <p>Instructor: ${enrollment.instructor}</p>
+                        <p>Enrolled: ${enrollment.enrollment_date}</p>
+                    </div>
+                `;
+            });
+        }
+
+        //enroll a student in a course
+        async function enrollStudent() {
+            const studentId = document.getElementById("enrollStudentId").value;
+            const courseId = document.getElementById("enrollCourseId").value;
+
+            const response = await fetch("/api/enrollments", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    studentId: Number(studentId),
+                    courseId: Number(courseId)
+                })
+            });
+
+            const result = await response.json();
+
+            document.getElementById("enrollmentMessage").textContent =
+                response.ok
+                    ? "Successfully enrolled in course!"
+                    : result.error || "Enrollment failed.";
+        }
+
+    </script>
+
+</body>
+</html>
